@@ -658,7 +658,16 @@ type Page struct {
 // Readme is the package's README, as npm has it, or — for a plugin added
 // from a folder on this computer or a git repository — the one its folder
 // carries.
-func Readme(ctx context.Context, name string) (Page, error) {
+func Readme(ctx context.Context, name string) (page Page, err error) {
+	// Release metadata is optional: a failed lookup must not hide a README
+	// or replace a date the existing source supplied.
+	defer func() {
+		if err == nil && IsGit(name) {
+			if at := githubDate(ctx, name); !at.IsZero() {
+				page.Updated = at
+			}
+		}
+	}()
 	if IsGit(name) {
 		// one not installed yet (a repository tagged magpie-plugin): its
 		// README as GitHub has it

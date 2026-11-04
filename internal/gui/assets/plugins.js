@@ -1746,7 +1746,8 @@
     const readme = el("div", "pm-readme");
     const had = pages.get(l.package);
     const day = (p) => {
-      const at = l.github && !entryOf(l.package) ? l.github.pushed : p.updated;
+      const known = (at) => at && !at.startsWith("0001");
+      const at = known(p.updated) ? p.updated : l.github?.pushed;
       upd.textContent = at && !at.startsWith("0001") ? new Date(at).toLocaleDateString(intlLang(), { year: "numeric", month: "short", day: "numeric" }) : "—";
     };
     if (had) day(had);

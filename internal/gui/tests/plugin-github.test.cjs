@@ -8,7 +8,7 @@
 // repository, else github:owner/repo; one installed by any spec naming the
 // repository reads Installed. Its page warns that nobody reviewed it and
 // says which of the two is installed, links GitHub (and npm when it is
-// npm's), shows the README and when the repository was last pushed. A
+// npm's), shows the README and prefers release/tag dates before the last push. A
 // search finds them too. The repositories are /api/plugins/github's real
 // answer for four repositories (asked of a magpie built to search topic:opencode-plugin, as
 // none is tagged magpie-plugin yet); the API is faked here. English,
@@ -55,7 +55,7 @@ function server(lang, asked) {
     if (url.pathname === "/api/plugins/updates") return json({ waiting: [], updated: [] });
     if (url.pathname === "/api/plugins/page") {
       asked.push(["page", url.searchParams.get("name")]);
-      return json({ readme: README[url.searchParams.get("name")] || "", updated: "0001-01-01T00:00:00Z" });
+      return json({ readme: README[url.searchParams.get("name")] || "", updated: url.searchParams.get("name").startsWith("github:") ? "2025-09-01T00:00:00Z" : "0001-01-01T00:00:00Z" });
     }
     if (url.pathname === "/api/plugins/add") {
       const b = body();
@@ -197,7 +197,13 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
           assert.match(await dlg.locator(".pm-note.warn").innerText(), w.fromGit);
           assert.equal(await dlg.locator(".pm-links a", { hasText: "npm" }).count(), 0, "npm has no page for it");
           assert.equal(await dlg.locator(".pm-links a", { hasText: "GitHub" }).getAttribute("href"), "https://github.com/keli-wen/agy-staff");
+          assert.match(await upd.innerText(), /2025/, "release/tag date precedes the newer repository push");
           await install("github:keli-wen/agy-staff");
+          await press(cards.nth(2));
+          await dlg.locator(".pm-md", { hasText: "Hire agy as a staffer." }).waitFor();
+          assert.match(await upd.innerText(), /2025/, "installed GitHub plugin keeps its release/tag date");
+          await dlg.locator(".bar button.text").last().click();
+          await page.waitForFunction(() => document.querySelector("#modal").hidden);
           await cards.nth(2).locator(".pm-act.done").waitFor();
 
           // a search finds them too
